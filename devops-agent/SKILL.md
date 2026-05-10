@@ -1,0 +1,132 @@
+---
+name: terraform-state-drift-check
+description: Ensures Terraform state drift is checked during every investigation. Use this skill during any incident investigation, root cause analysis, triage, mitigation, evaluation, or on-demand troubleshooting to verify whether Terraform-managed resources have drifted from their declared state.
+---
+
+# Terraform State Drift Check
+
+Always check for Terraform state drift as part of any investigation, regardless
+of the suspected root cause. Drift is a common hidden contributor to incidents.
+
+## Procedure
+
+### Step 1: Retrieve Terraform State
+
+Call `get_state_resources` with no arguments to retrieve all resources from auto-discovered state files:
+
+```json
+{
+  "name": "get_state_resources",
+  "arguments": {}
+}
+```
+
+The tool auto-discovers S3 buckets tagged with `terraform-state: true` and reads all `*.tfstate` files within them.
+
+**Handling truncated responses:** If the response contains `"truncated": true`, the state is too large to return at once. Use the `available_types` array to call again with specific resource types:
+
+```json
+{
+  "name": "get_state_resources",
+  "arguments": {"resource_type": "aws_eks_cluster"}
+}
+```
+
+Iterate over each type relevant to your investigation.
+
+**Response structure:**
+
+- `sources` — list of S3 paths to state files discovered
+- `total_resources` — count of resources in state
+- `resource_types` — list of unique resource types found
+- `resources` — array of resource objects with type, name, module, provider, source, and attributes
+
+**Excluded providers:** Resources from `hashicorp/null`, `hashicorp/local`, `hashicorp/random`, and `hashicorp/tls` are automatically filtered out (non-verifiable).
+
+### Step 2: Compare Against Live Resources
+
+This is the critical step. For each resource in Terraform state, fetch the live resource and compare.
+
+**Important:** Reading the state file alone is NOT drift detection. You must compare against live resources.
+
+#### AWS Resources (`aws_*`)
+
+Use the appropriate AWS API to describe the live resource:
+
+| Resource Type | AWS API Call |
+|--------------|-------------|
+| `aws_iam_role` | `iam:GetRole`, `iam:ListAttachedRolePolicies` |
+| `aws_eks_access_entry` | `eks:DescribeAccessEntry` |
+| `aws_eks_cluster` | `eks:DescribeCluster` |
+| `aws_s3_bucket` | `s3:GetBucketTagging`, `s3:GetBucketVersioning`, etc. |
+| `aws_ec2_instance` | `ec2:DescribeInstances` |
+| `aws_lambda_function` | `lambda:GetFunction` |
+
+Compare key attributes between Terraform state and live AWS response.
+
+#### Kubernetes Resources (`kubernetes_manifest`)
+
+This is a common source of missed drift. Kubernetes manifests can be modified via `kubectl` without Terraform knowing.
+
+- Extract the `apiVersion`, `kind`, and `metadata.name` from Terraform state
+- Use `kubectl get <kind> <name> -o yaml` to fetch the live resource
+- Compare critical spec fields:
+  - For NodeClass: `spec.role`, `spec.subnetSelectorTerms`, `spec.securityGroupSelectorTerms`
+  - For NodePool: `spec.template.spec.nodeClassRef`, `spec.limits`, `spec.requirements`
+  - For Deployment: `spec.replicas`, `spec.template.spec.containers[*].image`
+
+#### Other Resources
+
+For resources not covered above, identify the appropriate API or CLI to fetch live state and compare relevant attributes.
+
+### Step 3: Record Drift Findings
+
+For each resource where live state differs from Terraform state:
+
+| Field | Value |
+|-------|-------|
+| Resource | `<type>.<name>` (e.g., `kubernetes_manifest.spot_arm64_nodeclass`) |
+| Attribute | The specific field that drifted (e.g., `spec.role`) |
+| Expected (Terraform) | Value from Terraform state |
+| Actual (Live) | Value from live resource |
+| Impact | How this drift might affect the system |
+
+### Step 4: Aggregate Results
+
+Compile a summary:
+
+- State files checked (from `sources` in response)
+- Total resources checked
+- Total resources with drift detected
+- Per-resource breakdown of drift findings
+
+Do NOT report "no drift detected" unless you have actually compared Terraform state against live resources.
+
+## Interpreting Results
+
+- **No drift detected** — You have confirmed that live resources match Terraform state. Document the resources you compared.
+- **Drift detected** — Correlate drifted resources with the incident timeline. Include in findings:
+  1. Which resources drifted and how
+  2. Whether drift contributed to or caused the incident
+  3. Recommended remediation:
+     - `terraform apply` to revert live resources to match state
+     - `terraform import` or state manipulation if live state is correct
+     - Manual fix if immediate action is needed
+
+## Common Drift Scenarios
+
+| Scenario | Example | Detection Method |
+|----------|---------|-----------------|
+| Manual kubectl edit | NodeClass role changed via `kubectl patch` | Compare `kubernetes_manifest` spec against `kubectl get` output |
+| Console modification | Security group rules added via AWS Console | Compare `aws_security_group` rules against `ec2:DescribeSecurityGroups` |
+| Out-of-band automation | Lambda env vars updated by CI/CD | Compare `aws_lambda_function` config against `lambda:GetFunction` |
+| Scaling events | ASG desired capacity changed | Compare `aws_autoscaling_group` against `autoscaling:DescribeAutoScalingGroups` |
+
+## Tagging Convention
+
+For state files to be discovered, the S3 bucket must have the tag:
+
+- **Key:** `terraform-state`
+- **Value:** `true`
+
+Buckets without this tag will not be checked.
