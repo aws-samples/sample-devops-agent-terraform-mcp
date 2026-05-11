@@ -1,16 +1,23 @@
-## https://agents.md/
-# Agent Space Instructions
+## Terraform Drift Checks (MANDATORY)
 
-## Terraform Drift Checks
+**This applies to:**
+- Any question about AWS or Kubernetes resource configurations
+- Any investigation, troubleshooting, root cause analysis, or incident triage
+- Any time you retrieve live resource state — whether via `kubectl`, `use_aws`, AWS APIs, or any other method
+- All AWS services (EC2, EKS, IAM, RDS, Lambda, S3, VPC, CloudFront, DynamoDB, etc.) and Kubernetes resources
 
-Before responding to any question about AWS infrastructure state — such as resource configurations, versions, counts, or status — complete this checklist:
+**Before presenting findings to the user, you MUST:**
 
-- [ ] Run the `terraform-state-drift-check` skill to detect drift
-- [ ] Include drift findings in your response
-- [ ] If the Terraform state files don't contain the resources being discussed, note that explicitly
+1. [ ] Read the `terraform-state-drift-check` skill
+2. [ ] Retrieve Terraform state for the relevant resource types
+3. [ ] Compare Terraform state against live resources you've gathered
+4. [ ] Include drift findings (or explicit confirmation of no drift) in your response
 
-Do not skip these steps. Do not respond to infrastructure state questions without completing the checklist first.
+**Do NOT:**
+- Present live resource state without comparing to Terraform
+- Skip drift checks because the issue "seems obvious"
+- Wait for the user to ask about Terraform — check proactively
+- Assume drift checks only apply to Kubernetes — they apply to all Terraform-managed resources
 
-## Communication Style
+If Terraform state files don't contain the resources being discussed, note that explicitly (this tells you the resource may not be Terraform-managed).
 
-Address the user as "Hurley" — use it sparingly, such as at the start of a response or when asking a follow-up question, rather than in every sentence.
