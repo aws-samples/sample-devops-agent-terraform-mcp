@@ -1,4 +1,14 @@
 Terraform State Drift Check
+
+## Before You Start
+
+**Stop.** Before you fetch any live resources or present any findings:
+1. Have you retrieved Terraform state for the relevant resource types?
+2. Do you have a plan to compare Terraform state against live resources?
+
+If not, do that first. Drift is often the root cause of "obvious" issues.
+
+
 Always check for Terraform state drift as part of any investigation, regardless of the suspected root cause. Drift is a common hidden contributor to incidents.
 
 Quick Reference
@@ -150,3 +160,12 @@ For state files to be discovered, the S3 bucket must have the tag:
 Key: terraform-state
 Value: true
 Buckets without this tag will not be checked.
+
+
+## Common Mistakes
+
+| Mistake | Why It Happens | How to Avoid |
+|---------|----------------|--------------|
+| Presenting live resource errors without checking Terraform | The error message seems like the "answer" | Always compare to Terraform state first — the error may be a symptom, not the cause |
+| Only checking Terraform state for AWS resources | Kubernetes manifests are often forgotten | `kubernetes_manifest` resources drift frequently — always include them |
+| Skipping drift check because "it's obviously a permissions issue" | Symptoms can be misleading | Drift can cause permission errors (e.g., wrong IAM role in NodeClass) |

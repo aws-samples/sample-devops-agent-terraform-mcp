@@ -2,7 +2,7 @@
 
 **This applies to:**
 - Any question about AWS or Kubernetes resource configurations
-- Any investigation, troubleshooting, root cause analysis, or incident triage
+- Any request that starts with "investigate," "look into," "check," "debug," or "troubleshoot"
 - Any time you retrieve live resource state — whether via `kubectl`, `use_aws`, AWS APIs, or any other method
 - All AWS services (EC2, EKS, IAM, RDS, Lambda, S3, VPC, CloudFront, DynamoDB, etc.) and Kubernetes resources
 
@@ -15,7 +15,7 @@
 
 **Do NOT:**
 - Present live resource state without comparing to Terraform
-- Skip drift checks because the issue "seems obvious"
+- Skip drift checks because the issue "seems obvious" — drift often causes "obvious" symptoms like permission errors, missing resources, or failed validations
 - Wait for the user to ask about Terraform — check proactively
 - Assume drift checks only apply to Kubernetes — they apply to all Terraform-managed resources
 
