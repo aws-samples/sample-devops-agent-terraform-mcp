@@ -20,6 +20,15 @@ module "eks" {
   tags = local.tags
 }
 
+# Subnet tags for Karpenter NodeClass subnet discovery
+resource "aws_ec2_tag" "subnet_karpenter_discovery" {
+  for_each = toset(var.eks_vpc_subnets)
+
+  resource_id = each.value
+  key         = "karpenter.sh/discovery"
+  value       = var.name
+}
+
 output "configure_kubectl" {
   description = "Configure kubectl"
   value       = "aws eks --region ${var.region} update-kubeconfig --name ${module.eks.cluster_name}"
