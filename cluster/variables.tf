@@ -25,3 +25,9 @@ variable "eks_vpc_subnets" {
   description = "Subnet IDs for the cluster"
   type        = list(string)
 }
+
+variable "devops_agent_role_arn" {
+  description = "IAM role ARN for the DevOps Agent space to grant cluster access"
+  type        = string
+  default     = ""
+}
