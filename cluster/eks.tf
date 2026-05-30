@@ -6,8 +6,8 @@ module "eks" {
   cluster_version = var.eks_cluster_version
 
   enable_cluster_creator_admin_permissions = true
-  cluster_endpoint_public_access           = true
-  cluster_endpoint_private_access          = false
+  cluster_endpoint_public_access           = false
+  cluster_endpoint_private_access          = true
 
   vpc_id     = var.eks_vpc_id
   subnet_ids = var.eks_vpc_subnets
