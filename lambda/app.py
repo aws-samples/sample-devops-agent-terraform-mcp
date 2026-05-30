@@ -215,6 +215,19 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     if method == 'OPTIONS':
         return http_response(200, {})
 
+    # Defense-in-depth: verify the caller is in the same AWS account as this Lambda.
+    # This ensures that even if the Function URL auth type is misconfigured,
+    # only same-account principals can invoke the MCP server.
+    lambda_account = context.invoked_function_arn.split(":")[4]
+    caller_account = (
+        event.get("requestContext", {})
+        .get("authorizer", {})
+        .get("iam", {})
+        .get("accountId", "")
+    )
+    if not caller_account or caller_account != lambda_account:
+        return http_response(403, {"error": "Unauthorized: caller must be in the same AWS account"})
+
     if path == '/health':
         return http_response(200, {"status": "healthy", "service": "terraform-state-mcp-server", "version": "2.0.0"})
 
