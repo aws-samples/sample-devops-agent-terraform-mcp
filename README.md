@@ -103,6 +103,20 @@ aws lambda create-function-url-config \
 2. Copy the contents of `devops-agent/AGENTS.md` into your agent's behavior rules
 3. Copy the contents of `devops-agent/SKILL.md` as a skill definition
 
+## Security
+
+### Same-Account Access Model
+
+The MCP server enforces a **same-account access model** as defense-in-depth. In addition to the Function URL's `AWS_IAM` authentication (SigV4), the Lambda validates that the caller's AWS account ID matches its own account. This means:
+
+- ✅ DevOps Agent and the Lambda **must be deployed in the same AWS account**
+- ❌ Cross-account invocations are rejected with `403 Unauthorized`
+- ✅ If the Function URL auth type is accidentally set to `NONE`, the in-code check still rejects unauthenticated callers
+
+This design requires no configuration — the Lambda automatically derives its own account ID from `context.invoked_function_arn`.
+
+For cross-account scenarios, modify the authorization check in `lambda/app.py` to validate against a list of trusted account IDs.
+
 ## How It Works
 
 1. **Discovery** — The Lambda uses the Resource Groups Tagging API to find all S3 buckets tagged `terraform-state=true`
