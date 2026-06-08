@@ -1,4 +1,7 @@
 # Terraform
+observability/
+
+# Terraform internals
 .terraform/
 *.tfstate
 *.tfstate.*
